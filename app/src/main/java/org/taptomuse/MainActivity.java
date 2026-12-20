@@ -30,6 +30,8 @@ public class MainActivity extends Activity {
     private static final int PANEL = Color.parseColor("#15151A");
 
     private TextView logView;
+    private TextView batteryView;
+    private TextView statusView;
     private String lastLog = "";
     private final Handler logHandler = new Handler(Looper.getMainLooper());
     private final Runnable logTicker = new Runnable() {
@@ -42,10 +44,18 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        java.util.List<String> want = new java.util.ArrayList<>();
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                         != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7);
+            want.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                != PackageManager.PERMISSION_GRANTED) {
+            want.add(Manifest.permission.BLUETOOTH_CONNECT);
+        }
+        if (!want.isEmpty()) {
+            requestPermissions(want.toArray(new String[0]), 7);
         }
         startService(new Intent(this, MediaService.class));
 
@@ -56,7 +66,9 @@ public class MainActivity extends Activity {
         scroll.addView(root);
 
         root.addView(title("TAP TO MUSE"));
-        root.addView(subtitle("v7 — double-tap the glasses, talk to Muse — phone in pocket"));
+        root.addView(subtitle("v9 — double-tap the glasses, talk to Muse — phone in pocket"));
+        statusView = note("");
+        root.addView(statusView);
         root.addView(rule());
 
         Switch probe = toggle(root, "Gesture probe mode (log only)",
@@ -91,6 +103,19 @@ public class MainActivity extends Activity {
                 + "\"TapToMuse call tapper\". It can only see and tap inside the Muse app."));
 
         root.addView(rule());
+        root.addView(section("GLASSES BATTERY (probe, log only)"));
+        batteryView = note("Not probed yet. probe only logs/displays what Android "
+                + "exposes — nothing is spoken aloud yet.");
+        root.addView(batteryView);
+        root.addView(button("Probe glasses battery", PANEL, v -> {
+            batteryView.setText("Probing… (up to ~12s if BLE is tried)");
+            BatteryProbe.probe(this, summary -> {
+                batteryView.setText(summary);
+                refreshLog();
+            });
+        }));
+
+        root.addView(rule());
         root.addView(section("LOCAL LOG (updates itself)"));
         logView = new TextView(this);
         logView.setTextColor(MUTED);
@@ -98,6 +123,7 @@ public class MainActivity extends Activity {
         logView.setTypeface(Typeface.MONOSPACE);
         root.addView(logView);
         root.addView(button("Refresh log", PANEL, v -> refreshLog()));
+        root.addView(button("Share log", PANEL, v -> shareLog()));
         root.addView(button("Clear log", PANEL, v -> { Store.clearLog(this); refreshLog(); }));
 
         root.addView(rule());
@@ -130,7 +156,25 @@ public class MainActivity extends Activity {
         startService(i);
     }
 
+    private void shareLog() {
+        String log = Store.readLog(this);
+        // Cap the share payload; share sheets choke on very large text.
+        if (log.length() > 60_000) log = log.substring(log.length() - 60_000);
+        Intent send = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, "TapToMuse v9 log")
+                .putExtra(Intent.EXTRA_TEXT, log);
+        startActivity(Intent.createChooser(send, "Share TapToMuse log"));
+    }
+
     private void refreshLog() {
+        if (statusView != null) {
+            String pending = Store.prefs(this).getString(Store.KEY_PENDING, "");
+            statusView.setText("probe=" + (Store.probeMode(this) ? "ON (log only)" : "OFF")
+                    + " · dominance=" + (Store.dominance(this) ? "ON" : "OFF")
+                    + (pending == null || pending.isEmpty()
+                            ? " · idle" : " · pending: " + pending));
+        }
         if (logView == null) return;
         String now = Store.readLog(this);
         if (!now.equals(lastLog)) {

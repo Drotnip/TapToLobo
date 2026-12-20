@@ -19,7 +19,7 @@ echo "== aapt2 compile/link =="
 "$BT/aapt2" link -o "$OUT/unsigned.apk" -I "$ANDROID_JAR" \
   --manifest "$APP/AndroidManifest.xml" \
   --java "$OUT/gen" \
-  --min-sdk-version 31 --target-sdk-version 34 --version-code 7 --version-name v7 \
+  --min-sdk-version 31 --target-sdk-version 34 --version-code 8 --version-name v8 \
   "$OUT/res.zip"
 
 echo "== javac =="

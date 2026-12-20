@@ -126,3 +126,44 @@ Muse UI updates breaking node match; Meta firmware changing gesture
 behaviour; Samsung tightening sideload/accessibility; media dominance
 annoying music control. All fixable by updating the app. None are
 lock-code-shaped.
+
+## v8 (built 2026-12-20; hardware test found the guard bug fixed in v9)
+
+- **Start-retry watchdog:** if an armed start launches Muse but no start
+  node is tapped within 4s, Muse is relaunched (attempt 2/3), again at 9s
+  (3/3), then it gives up at 18s with a clear log line — no blind tap.
+  Duplicate starts while one is in flight are ignored; if an end-call node
+  is already visible, start is refused (call already up).
+- **Glasses battery probe (log/display only):** settings button logs bonded
+  devices, tries hidden-API battery level via guarded reflection, then BLE
+  Battery Service (0x180F/0x2A19) GATT read on the glasses-named device
+  only, 12s timeout, disconnects after. Nothing spoken aloud yet.
+- **Share log** button (Android share sheet, last ~60k chars of log).
+- Settings status line (probe/dominance/pending); "no node yet" log
+  throttled to every 3s.
+- Same hard rules, same permissions (FOREGROUND_SERVICE,
+  FOREGROUND_SERVICE_MEDIA_PLAYBACK, POST_NOTIFICATIONS,
+  BLUETOOTH_CONNECT; no INTERNET). Superseded by v9 the same day.
+
+## v9 (built and TESTED on hardware 2026-12-20) — v8 regression fix
+
+- **Bug found on hardware 2026-12-20:** v8's call-already-up guard used
+  loose substring label matching and matched David's own chat message
+  containing "hang up" as an end-call node (`call already up ... not
+  starting again`), blocking every armed double-tap start. Our bug.
+- **Fix:** strict node matching in `TapAccessibilityService`. A start/end
+  candidate must be on a clickable node (or clickable ancestor) AND its
+  content-description/text must be a short UI label (<= 24 chars, <= 4
+  words, no sentence punctuation) equal to a known label ("Start voice
+  call" / "End voice call" first) or, for labels >= 8 chars, containing
+  one. Chat bubbles and sentences can never match. Same strictness both
+  directions, so a message containing "call" can't be tapped either.
+- Watchdog, battery probe, share log unchanged. Same hard rules and
+  permissions (no INTERNET).
+- **Tested on hardware 2026-12-20** (Galaxy S26 Ultra + Ray-Ban Meta
+  Gen 2): armed double-tap tapped "Start voice call" clean and started
+  the call, triple-tap hung up. Battery probe read the glasses
+  (RB Meta 015C) at 100% via the reflected BluetoothDevice battery
+  level; BLE Battery Service 0x180F is not exposed by the glasses, so
+  the reflected level is the source to use. v9 is the version pushed to
+  GitHub.

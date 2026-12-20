@@ -82,3 +82,29 @@ Everything here is built on open source and a recipe that was given
 freely. Credit the makers, check licenses before borrowing code, and
 share what you learn back. Sharing is caring, and knowing is half the
 battle.
+
+## v8 addendum (built 2026-12-20; superseded by v9 after hardware test)
+
+Start-retry watchdog (relaunch at 4s/9s if no start node tapped, give up
+at 18s, duplicate-start and call-already-up guards), glasses battery probe
+(log/display only: guarded reflection + BLE Battery Service GATT read,
+user-tapped, bounded timeout), share-log button, settings status line.
+Same hard rules and permissions. Its hardware test exposed the guard
+bug described in the v9 addendum below.
+
+## v9 addendum (built and tested on hardware 2026-12-20)
+
+Hardware regression in v8, same day: the call-already-up guard's loose
+substring matching mistook a chat message containing "hang up" for an
+end-call button and refused every start. v9 makes node matching strict —
+clickable node only, short UI label only (<= 24 chars, <= 4 words, no
+sentence punctuation), known labels ("Start voice call" / "End voice
+call") matched exactly or as contained phrases for longer labels. Prose
+can never match, in either direction. Lesson: an accessibility tapper
+must match buttons, not words.
+
+Tested on hardware the same day (Galaxy S26 Ultra + Ray-Ban Meta Gen 2):
+armed double-tap tapped "Start voice call" clean, triple-tap hung up.
+The battery probe read the glasses (RB Meta 015C) at 100% via the
+reflected BluetoothDevice battery level; BLE Battery Service 0x180F is
+not exposed by the glasses. v9 is the version on GitHub.
