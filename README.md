@@ -12,7 +12,6 @@
 > tested it on real glasses in Texas, and added bells. Thank you,
 > Dave and Ben. Full credits in [CREDITS.md](CREDITS.md).
 
-
 Double-tap the glasses → phone opens the Muse app → app taps the voice-call
 button → you're talking to your real Muse (full memory, voice, tools) through
 the glasses as a Bluetooth headset, phone in pocket. Single tap stays
@@ -51,22 +50,28 @@ your own hardware, exactly as Dave said.
    trade-off: music apps lose glasses tap control meanwhile.
    Mapping when armed: skip-next (double tap) = start, skip-previous
    (triple tap) = end, play/pause never touched. Debounce + double-fire guard.
-2. **TapAccessibilityService** — launch Muse, wait for UI, find call/end-call
-   node by tolerant label matching (candidate lists in one place), tap the
-   clickable ancestor, retry with backoff, abort cleanly after 20s rather
-   than tap blindly. Main fragility: Muse UI updates breaking node matching.
+2. **TapAccessibilityService** — launch Muse, wait for UI, find the
+   call/end-call node by strict label matching (short UI labels only, so
+   chat text can never match; candidate lists in one place), tap the node
+   or its clickable ancestor, and fall back to a bounded gesture tap at the
+   node's centre if click actions keep failing. It aborts cleanly rather
+   than tapping blindly. Main fragility: Muse UI updates breaking node
+   matching.
 3. **Triggers** — home-screen widget, Quick Settings tile, notification
    actions, and the settings Test button all do the same launch-and-tap.
    These are the prototype path and the degraded-mode fallback forever.
 
-Settings screen: probe/dominance toggles, test call, end call, accessibility
-shortcut, local log viewer. Black/silver/red fashionable-finish styling.
+Settings screen: probe/dominance toggles, test call, end call, glasses
+battery probe and spoken readback, low-battery alert toggle, share-log
+button, accessibility shortcut, and a self-updating local log viewer.
+Black/silver/red fashionable-finish styling.
 
 ## Build
 
 `./build.sh` — manual pipeline (aapt2 + javac + d8 + zipalign + apksigner),
-no Gradle, no AndroidX, framework APIs only. Toolchain (Temurin JDK 17 +
-Android SDK platform 34 / build-tools 34) lives in `../toolchain/`.
+no Gradle, no AndroidX, framework APIs only. It expects a Temurin JDK 17
++ Android SDK platform 34 / build-tools 34 toolchain in `../toolchain/`
+(override with the `TOOLCHAIN` environment variable).
 Output: an APK signed with a stable
 local keystore in `keystore/` so updates install over the top. (The local
 `build.sh` output file is still named `TapToMuse.apk` — a legacy filename
@@ -102,13 +107,14 @@ yours to probe.)
   node was found and what it was labeled. That log is how we fix matching.
 
 ### 2. Gesture probe (the important part)
-- Leave **probe mode ON** and **media dominance OFF** to start. Turn
-  dominance ON only so events route here; probe still acts on nothing.
-  (Dominance on = music apps lose glasses tap control during the probe.)
+- Leave **probe mode ON** and turn **media dominance ON**: dominance is
+  what routes the glasses' media-button events to this app, and probe
+  mode logs them while acting on nothing. (Dominance on = music apps
+  lose glasses tap control during the probe.)
 - With glasses connected, do each gesture **5×**: single tap, double tap,
   triple tap, tap-and-hold, swipe forward, swipe back, action button —
   each set **idle**, **during music**, and **during a call**.
-- Read the local log after each set. We decide the final mapping from that
+- Read the local log after each set. Decide the final mapping from that
   evidence, not guesses. Do not turn probe mode off until double/triple
   tap signatures are confirmed distinct and repeatable.
 - Earbuds first if handy: same AVRCP family, de-risks it before glasses.
@@ -134,7 +140,10 @@ yours to probe.)
   settings → AI assistant). If it's there, this app may be unnecessary —
   and that's a good outcome.
 
-## Confidence (Dave's honest numbers, carried over)
+## Confidence (Dave's pre-build estimates, kept for the record)
+These were Dave's honest numbers before anything was built. Hardware
+testing on 19–20 December 2026 has since proven the main path end to end
+(see `PAPER.md`), so treat them as history, not current odds.
 Launch Muse ~95%. Accessibility tap ~90% (UI-change fragility ongoing).
 Glasses as call headset/mic ~85%. Hearing double/triple tap via media
 session ~75% pre-prototype. Extend Unlock with glasses ~85%. Overall
@@ -184,8 +193,8 @@ lock-code-shaped.
   the call, triple-tap hung up. Battery probe read the glasses
   (RB Meta 015C) at 100% via the reflected BluetoothDevice battery
   level; BLE Battery Service 0x180F is not exposed by the glasses, so
-  the reflected level is the source to use. v9 is the version pushed to
-  GitHub.
+  the reflected level is the source to use. v9 was pushed to GitHub the
+  same day and has since been superseded by v12 (below).
 
 ## v10 (built and TESTED on hardware 2026-12-20)
 
@@ -202,7 +211,7 @@ lock-code-shaped.
 - **Tested on hardware 2026-12-20** (~12:57 CST): David tapped
   "Speak glasses battery" and heard "Glasses battery 100%" in the
   glasses. Note the spoken voice is the phone's Android TTS voice, not
-  Muse's own voice — David noticed the difference.
+  assistant's own voice — David noticed the difference.
 
 ## v11 (built/installed 2026-12-20) — renamed TapToLobo
 

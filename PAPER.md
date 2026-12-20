@@ -12,14 +12,13 @@
 > tested it on real glasses in Texas, and added bells. Thank you,
 > Dave and Ben. Full credits in [CREDITS.md](CREDITS.md).
 
-
 ## Abstract
 
 Muse on Ray-Ban Meta glasses rolled out as a US beta in December 2026,
 excluding Illinois and Texas. Since it wasn't available for Texas and
-Illinois, here it is. You're welcome. TapToLobo (formerly TapToMuse) is a phone-only Android app that
-builds another road in: double-tap the glasses, the phone opens the Muse
-app and taps its voice-call button, and the stock glasses act as a
+Illinois, here it is. You're welcome. TapToLobo (formerly TapToMuse) is
+a phone-only Android app that builds another road in: double-tap the
+glasses, the phone opens the Muse app and taps its voice-call button, and the stock glasses act as a
 Bluetooth headset for a real Muse voice call — full memory, voice, and
 tools, phone in pocket. Triple-tap hangs up. Meta AI stays on its own
 glasses button, so both assistants coexist. No custom firmware, no
@@ -38,8 +37,9 @@ Galaxy S26 Ultra + Ray-Ban Meta Gen 2, Texas, 19–20 December 2026:
   the glasses mic.
 - Gesture probe: double-tap arrives as mediaKey code 87, triple-tap as
   code 88, clean and repeatable.
-- Armed double-tap start worked 20 Dec ~08:41 CST (first armed start took
-  three double-taps and a delay; start-node timing is the known weak spot).
+- Armed double-tap start worked 20 Dec ~08:41 CST (the first armed start
+  took three double-taps and a delay; that latency was later traced and
+  fixed in v12 — see the v12 addendum).
 - Armed triple-tap hang-up worked 20 Dec ~08:43 CST; end node tapped
   ~49 ms after the gesture.
 - Pocket double-tap with phone untouched worked 20 Dec ~08:56 CST using
@@ -59,9 +59,9 @@ Galaxy S26 Ultra + Ray-Ban Meta Gen 2, Texas, 19–20 December 2026:
    glasses tap control.
 2. **TapAccessibilityService** — scoped only to the Muse app
    (`com.facebook.aura`), in config and re-checked at runtime. It finds
-   the Start/End voice call node by label, taps it, retries with backoff,
-   and aborts rather than tapping blindly. Muse UI updates are the main
-   fragility.
+   the Start/End voice call node by strict label matching (short UI
+   labels only, so chat text can never match), taps it, and aborts rather
+   than tapping blindly. Muse UI updates are the main fragility.
 3. **Triggers** — widget, Quick Settings tile, notification actions, and
    a Test button all run the same launch-and-tap, as a fallback if
    gesture routing ever breaks.
@@ -80,7 +80,9 @@ Galaxy S26 Ultra + Ray-Ban Meta Gen 2, Texas, 19–20 December 2026:
 
 ## Known limits
 
-- First armed start can miss if the Muse UI is not ready; watch the log.
+- If a Muse UI update renames the call buttons, node matching can miss
+  until the label lists are updated; the timing line in the log shows
+  exactly where a slow or failed start spent its time.
 - Media dominance steals glasses tap control from music apps.
 - Samsung friction: restricted-settings block for accessibility on
   sideloaded apps, Auto Blocker may re-enable itself, battery
@@ -120,7 +122,8 @@ Tested on hardware the same day (Galaxy S26 Ultra + Ray-Ban Meta Gen 2):
 armed double-tap tapped "Start voice call" clean, triple-tap hung up.
 The battery probe read the glasses (RB Meta 015C) at 100% via the
 reflected BluetoothDevice battery level; BLE Battery Service 0x180F is
-not exposed by the glasses. v9 is the version on GitHub.
+not exposed by the glasses. v9 went to GitHub the same day and has
+since been superseded by v12 (below).
 
 ## v10 addendum (built and tested on hardware 2026-12-20)
 
@@ -130,8 +133,8 @@ media audio attributes, sourced from the reflected BluetoothDevice
 level proven in v9 (no GATT in the speak path). Single-tap remains
 untouched. Tested on hardware 2026-12-20 (~12:57 CST): the settings
 button spoke "Glasses battery 100%" into the glasses. The voice is the
-phone's Android TTS voice, not Muse's own — noted plainly because the
-wearer noticed.
+phone's Android TTS voice, not the assistant's own — noted plainly
+because the wearer noticed.
 
 ## v11 addendum (built/installed 2026-12-20) — TapToLobo
 
