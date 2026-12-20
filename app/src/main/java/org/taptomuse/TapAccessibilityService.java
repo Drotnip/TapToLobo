@@ -24,7 +24,7 @@ public class TapAccessibilityService extends AccessibilityService {
 
     // Candidate labels. STRICT matching (v9): real labels seen on hardware
     // are "Start voice call" / "End voice call" (content-descriptions).
-    // v8's loose contains-matching false-matched David's own chat message
+    // v8's loose contains-matching false-matched ThatGuyOT's own chat message
     // containing "hang up" as an end-call node (2026-12-20) and blocked
     // every start. So: a candidate must be a short UI label (never a
     // sentence / chat bubble) on a clickable node (or clickable ancestor).

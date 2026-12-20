@@ -1,6 +1,6 @@
 # TapToLobo (formerly TapToMuse): Double-Tap Your Glasses, Talk to Your Muse
 
-> Renamed 2026-12-20 when David named his Muse "Lobo". Same app,
+> Renamed 2026-12-20 when ThatGuyOT named his Muse "Lobo". Same app,
 > same package/signing key. GitHub repo renamed to Drotnip/TapToLobo
 > on 2026-12-20; the old TapToMuse URL redirects there.
 
@@ -138,7 +138,7 @@ because the wearer noticed.
 
 ## v11 addendum (built/installed 2026-12-20) — TapToLobo
 
-David named his Muse "Lobo" on 2026-12-20; the app display name
+ThatGuyOT named his Muse "Lobo" on 2026-12-20; the app display name
 follows: TapToLobo, formerly TapToMuse. Package and signing key are
 unchanged on purpose, so updates install over the top and approvals
 persist; the GitHub repo was renamed Drotnip/TapToLobo the same day
@@ -148,12 +148,12 @@ toggle default ON, test-voice button instead of fake thresholds),
 click-failure log throttling, and last-known-battery display in
 settings. The alert itself is unproven until the glasses actually
 drain to those levels — stated plainly rather than simulated.
-Installed and opened on David's hardware 2026-12-20; the alert
+Installed and opened on ThatGuyOT's hardware 2026-12-20; the alert
 itself is not yet proven at a real 20% crossing.
 
 ## v12 addendum (built and tested on hardware 2026-12-20) — latency
 
-David reported delayed start/hang-up on v11. His 13:04 log showed
+ThatGuyOT reported delayed start/hang-up on v11. His 13:04 log showed
 node-absent latency, not click failure: end tapped 6.65s after arm
 with no relaunch; start tapped 11.4s after arm with watchdog
 relaunches at +4s/+9s, his second double-tap correctly ignored as a
@@ -163,8 +163,8 @@ delays node appearance. v12 therefore waits longer before relaunching
 while pending, searches all windows for the Muse root, adds a bounded
 gesture-tap fallback after repeated ACTION_CLICK failures on a
 strict-matched node, and logs an arm->launch->node->done timing line
-per action. Tested on David's hardware 2026-12-20 13:08 CST: his
+per action. Tested on ThatGuyOT's hardware 2026-12-20 13:08 CST: his
 log showed triple-tap end timing total 255ms and double-tap start
 timing total 123ms, clickFails=0, gesture=false — versus 6.65s and
-11.4s on v11. His verdict: "Wow that was almost instant." v12 is
+11.4s on v11. ThatGuyOT's verdict: "Wow that was almost instant." v12 is
 the version pushed to GitHub (Drotnip/TapToLobo).

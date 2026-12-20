@@ -1,6 +1,6 @@
 # TapToLobo (formerly TapToMuse) — probe-first prototype
 
-> Renamed 2026-12-20 when David named his Muse "Lobo". Same app,
+> Renamed 2026-12-20 when ThatGuyOT named his Muse "Lobo". Same app,
 > same package/signing key. GitHub repo renamed to Drotnip/TapToLobo
 > on 2026-12-20; the old TapToMuse URL redirects there.
 
@@ -176,7 +176,7 @@ lock-code-shaped.
 ## v9 (built and TESTED on hardware 2026-12-20) — v8 regression fix
 
 - **Bug found on hardware 2026-12-20:** v8's call-already-up guard used
-  loose substring label matching and matched David's own chat message
+  loose substring label matching and matched ThatGuyOT's own chat message
   containing "hang up" as an end-call node (`call already up ... not
   starting again`), blocking every armed double-tap start. Our bug.
 - **Fix:** strict node matching in `TapAccessibilityService`. A start/end
@@ -208,14 +208,14 @@ lock-code-shaped.
   fallback, never crashes; TTS released after speaking.
 - Single-tap is NOT hijacked (play/pause untouched, still unprobed).
 - Same hard rules and four permissions (no INTERNET).
-- **Tested on hardware 2026-12-20** (~12:57 CST): David tapped
+- **Tested on hardware 2026-12-20** (~12:57 CST): ThatGuyOT tapped
   "Speak glasses battery" and heard "Glasses battery 100%" in the
   glasses. Note the spoken voice is the phone's Android TTS voice, not
-  assistant's own voice — David noticed the difference.
+  assistant's own voice — ThatGuyOT noticed the difference.
 
 ## v11 (built/installed 2026-12-20) — renamed TapToLobo
 
-- **Rename:** David named his Muse "Lobo" on 2026-12-20, so the app
+- **Rename:** ThatGuyOT named his Muse "Lobo" on 2026-12-20, so the app
   display name is now **TapToLobo** (formerly TapToMuse): launcher
   name, subtitle "v11 — double-tap the glasses, talk to Lobo — phone
   in pocket", notification, widget, tile, settings text. The Android
@@ -236,13 +236,13 @@ lock-code-shaped.
 - Settings shows last known glasses battery + time checked, updated
   by probe / speak / poll.
 - Same hard rules and four permissions (no INTERNET), single-tap
-  untouched, Dave credited. Installed and opened on David's hardware
+  untouched, Dave credited. Installed and opened on ThatGuyOT's hardware
   2026-12-20; the low-battery alert itself is not yet proven at a
   real 20% crossing — that needs the glasses to actually drain.
 
 ## v12 (built and TESTED on hardware 2026-12-20) — latency fix
 
-- David reported v11 start/hang-up delays; his log (2026-12-20 13:04)
+- ThatGuyOT reported v11 start/hang-up delays; his log (2026-12-20 13:04)
   showed the start/end node simply ABSENT for seconds (no
   click-failed lines): end tapped +6.65s with no relaunch, start
   tapped +11.4s after watchdog relaunches at +4s/+9s — relaunching
@@ -260,10 +260,10 @@ lock-code-shaped.
   clickFails, gesture) so the next delay is measurable in one log.
 - Duplicate-start guard now runs 10s from the original arm time
   (watchdog retries no longer extend it); media debounce 900ms.
-- **Tested on hardware 2026-12-20 13:08 CST:** David's log showed
+- **Tested on hardware 2026-12-20 13:08 CST:** ThatGuyOT's log showed
   triple-tap end timing total 255ms and double-tap start timing
   total 123ms, clickFails=0, gesture=false — versus 6.65s end and
-  11.4s start on v11. His verdict: "Wow that was almost instant."
+  11.4s start on v11. ThatGuyOT's verdict: "Wow that was almost instant."
 - Same hard rules, four permissions (no INTERNET), package unchanged,
   single-tap untouched, TapToDave credited. v12 is the version
   pushed to GitHub (Drotnip/TapToLobo).

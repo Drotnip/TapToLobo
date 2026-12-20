@@ -34,7 +34,7 @@ final class CallLauncher {
     // Duplicate guard runs from the ORIGINAL arm time (KEY_ARM_AT), not
     // the watchdog-refreshed pending timestamp, so retries can't extend
     // the window and swallow a genuine second double-tap (v11: 15s,
-    // refreshed — David's second tap was likely ignored).
+    // refreshed — ThatGuyOT's second tap was likely ignored).
     private static final long DUPLICATE_WINDOW_MS = 10_000;
 
     private static final Handler handler = new Handler(Looper.getMainLooper());
