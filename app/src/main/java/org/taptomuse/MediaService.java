@@ -13,7 +13,9 @@ import android.media.AudioTrack;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.view.KeyEvent;
 
 /**
@@ -39,11 +41,24 @@ public class MediaService extends Service {
     private AudioTrack silentTrack;
     private long lastActionAt = 0;
 
+    // v11 low-battery spoken alert: poll while service runs.
+    private static final long BATTERY_POLL_MS = 10 * 60 * 1000L;
+    private final Handler batteryHandler = new Handler(Looper.getMainLooper());
+    private boolean alerted20 = false;
+    private boolean alerted10 = false;
+    private int lastPolledLevel = -2;
+    private final Runnable batteryPoll = new Runnable() {
+        @Override public void run() {
+            checkLowBattery();
+            batteryHandler.postDelayed(this, BATTERY_POLL_MS);
+        }
+    };
+
     @Override
     public void onCreate() {
         super.onCreate();
         createChannel();
-        session = new MediaSession(this, "TapToMuse");
+        session = new MediaSession(this, "TapToLobo");
         session.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { handle("onPlay", KeyEvent.KEYCODE_MEDIA_PLAY); }
             @Override public void onPause() { handle("onPause", KeyEvent.KEYCODE_MEDIA_PAUSE); }
@@ -69,6 +84,35 @@ public class MediaService extends Service {
         startForeground(NOTIF_ID, buildNotification());
         Store.log(this, "MediaService started; probe=" + Store.probeMode(this)
                 + " dominance=" + Store.dominance(this));
+        batteryHandler.postDelayed(batteryPoll, BATTERY_POLL_MS);
+    }
+
+    /**
+     * Speak once crossing 20%, once at 10%; re-arm when charged back
+     * above the threshold or level becomes unavailable (disconnected).
+     * Logs changes/alerts only — no per-poll spam.
+     */
+    private void checkLowBattery() {
+        if (!Store.lowBatteryAlert(this)) return;
+        int level = BatteryProbe.quickLevel(this, false);
+        if (level != lastPolledLevel) {
+            Store.log(this, "battery poll: glasses "
+                    + (level >= 0 ? level + "%" : "unavailable")
+                    + " (was " + (lastPolledLevel >= 0 ? lastPolledLevel + "%" : "unknown") + ")");
+            lastPolledLevel = level;
+        }
+        if (level < 0) { alerted20 = false; alerted10 = false; return; }
+        if (level > 20) alerted20 = false;
+        if (level > 10) alerted10 = false;
+        if (level <= 10 && !alerted10) {
+            alerted10 = true; alerted20 = true;
+            Store.log(this, "battery alert: speaking low warning at " + level + "%");
+            BatterySpeaker.speakLow(this, level);
+        } else if (level <= 20 && !alerted20) {
+            alerted20 = true;
+            Store.log(this, "battery alert: speaking low warning at " + level + "%");
+            BatterySpeaker.speakLow(this, level);
+        }
     }
 
     @Override
@@ -85,6 +129,7 @@ public class MediaService extends Service {
 
     @Override
     public void onDestroy() {
+        batteryHandler.removeCallbacks(batteryPoll);
         if (session != null) { session.setActive(false); session.release(); }
         Store.log(this, "MediaService destroyed");
         super.onDestroy();
@@ -113,9 +158,9 @@ public class MediaService extends Service {
                         0, dom ? 1.0f : 0f)
                 .build());
         session.setMetadata(new MediaMetadata.Builder()
-                .putString(MediaMetadata.METADATA_KEY_TITLE, "TapToMuse")
+                .putString(MediaMetadata.METADATA_KEY_TITLE, "TapToLobo")
                 .putString(MediaMetadata.METADATA_KEY_ARTIST,
-                        Store.probeMode(this) ? "probe mode: logging gestures" : "double-tap = call Muse")
+                        Store.probeMode(this) ? "probe mode: logging gestures" : "double-tap = call Lobo")
                 .build());
         session.setActive(dom);
         if (dom) {
@@ -176,7 +221,7 @@ public class MediaService extends Service {
             return; // probe-first: evidence before behaviour
         }
         long now = System.currentTimeMillis();
-        if (now - lastActionAt < 1500) {
+        if (now - lastActionAt < 900) { // v12: was 1500ms; duplicate mediaKey+transport callbacks are near-instant
             Store.log(this, "debounced duplicate event");
             return;
         }
@@ -194,7 +239,7 @@ public class MediaService extends Service {
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(new NotificationChannel(
-                    CHANNEL, "TapToMuse", NotificationManager.IMPORTANCE_LOW));
+                    CHANNEL, "TapToLobo", NotificationManager.IMPORTANCE_LOW));
         }
     }
 
@@ -208,17 +253,21 @@ public class MediaService extends Service {
         PendingIntent endPi = PendingIntent.getBroadcast(this, 2,
                 new Intent(this, ActionReceiver.class).setAction("org.taptomuse.END_CALL"),
                 PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent batteryPi = PendingIntent.getBroadcast(this, 3,
+                new Intent(this, ActionReceiver.class).setAction("org.taptomuse.BATTERY"),
+                PendingIntent.FLAG_IMMUTABLE);
         String state = Store.probeMode(this)
                 ? "Probe mode: logging gestures, acting on nothing"
-                : (Store.dominance(this) ? "Double-tap glasses to call Muse" : "Media dominance off");
+                : (Store.dominance(this) ? "Double-tap glasses to call Lobo" : "Media dominance off");
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher)
-                .setContentTitle("TapToMuse")
+                .setContentTitle("TapToLobo")
                 .setContentText(state)
                 .setContentIntent(openPi)
                 .setOngoing(true)
-                .addAction(new Notification.Action.Builder(null, "Call Muse", startPi).build())
+                .addAction(new Notification.Action.Builder(null, "Call Lobo", startPi).build())
                 .addAction(new Notification.Action.Builder(null, "End call", endPi).build())
+                .addAction(new Notification.Action.Builder(null, "Battery", batteryPi).build())
                 .build();
     }
 }

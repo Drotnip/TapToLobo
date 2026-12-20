@@ -9,7 +9,7 @@ public class CallTileService extends TileService {
     public void onStartListening() {
         Tile t = getQsTile();
         if (t != null) {
-            t.setLabel("TapToMuse call");
+            t.setLabel("TapToLobo call");
             t.setState(Tile.STATE_INACTIVE);
             t.updateTile();
         }

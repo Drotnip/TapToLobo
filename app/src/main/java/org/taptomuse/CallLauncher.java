@@ -23,9 +23,19 @@ import android.widget.Toast;
 final class CallLauncher {
     static final String MUSE_PACKAGE = "com.facebook.aura";
 
-    private static final long[] RETRY_AT_MS = {4_000, 9_000};
+    // v12: LONGER first attempt before relaunch (was 4s/9s). Hardware
+    // log 2026-12-20 13:04: start node absent (no click-failed lines),
+    // relaunches at +4s/+9s, node tapped only at +11.4s; the preceding
+    // end (no watchdog/relaunch) tapped at +6.65s. Relaunching likely
+    // resets Muse's UI transition and delays node appearance, so give
+    // the first launch room to settle before relaunching.
+    private static final long[] RETRY_AT_MS = {5_000, 10_000};
     private static final long GIVE_UP_AT_MS = 18_000;
-    private static final long DUPLICATE_WINDOW_MS = 15_000;
+    // Duplicate guard runs from the ORIGINAL arm time (KEY_ARM_AT), not
+    // the watchdog-refreshed pending timestamp, so retries can't extend
+    // the window and swallow a genuine second double-tap (v11: 15s,
+    // refreshed — David's second tap was likely ignored).
+    private static final long DUPLICATE_WINDOW_MS = 10_000;
 
     private static final Handler handler = new Handler(Looper.getMainLooper());
     private static int generation = 0;
@@ -44,17 +54,22 @@ final class CallLauncher {
         Context app = c.getApplicationContext();
         if ("start".equals(action)) {
             String pending = Store.prefs(app).getString(Store.KEY_PENDING, "");
-            long armedAt = Store.prefs(app).getLong(Store.KEY_PENDING_AT, 0);
-            if ("start".equals(pending)
-                    && System.currentTimeMillis() - armedAt < DUPLICATE_WINDOW_MS) {
-                Store.log(app, "start already in progress; ignoring duplicate via " + source);
+            long armedAt = Store.prefs(app).getLong(Store.KEY_ARM_AT, 0);
+            long elapsed = System.currentTimeMillis() - armedAt;
+            if ("start".equals(pending) && elapsed < DUPLICATE_WINDOW_MS) {
+                Store.log(app, "start already in progress (" + elapsed
+                        + "ms since arm); ignoring duplicate via " + source);
                 return;
             }
         }
         final int gen = ++generation;
+        long now = System.currentTimeMillis();
         Store.prefs(app).edit()
                 .putString(Store.KEY_PENDING, action)
-                .putLong(Store.KEY_PENDING_AT, System.currentTimeMillis())
+                .putLong(Store.KEY_PENDING_AT, now)
+                .putLong(Store.KEY_ARM_AT, now)
+                .putLong(Store.KEY_LAUNCH_AT, 0)
+                .putLong(Store.KEY_NODE_AT, 0)
                 .apply();
         Store.log(app, "arm " + action + " via " + source);
         if (!launch(app, action, 1)) return;
@@ -71,8 +86,13 @@ final class CallLauncher {
             Store.prefs(app).edit().putString(Store.KEY_PENDING, "").apply();
             return false;
         }
-        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        // v12: REORDER_TO_FRONT instead of CLEAR_TOP — bring Muse forward
+        // without tearing down its activity stack / UI state mid-connect.
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         try {
+            Store.prefs(app).edit()
+                    .putLong(Store.KEY_LAUNCH_AT, System.currentTimeMillis()).apply();
             app.startActivity(launch);
             Store.log(app, "launched Muse (attempt " + attempt + "/3), waiting for "
                     + action + " node");

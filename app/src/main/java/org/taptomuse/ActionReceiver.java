@@ -9,7 +9,9 @@ public class ActionReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent intent) {
         if (intent == null) return;
-        if ("org.taptomuse.END_CALL".equals(intent.getAction())) {
+        if ("org.taptomuse.BATTERY".equals(intent.getAction())) {
+            BatterySpeaker.speak(c);
+        } else if ("org.taptomuse.END_CALL".equals(intent.getAction())) {
             CallLauncher.endCall(c, "notification action");
         } else {
             CallLauncher.startCall(c, "notification action");

@@ -1,4 +1,8 @@
-# Credits
+# Credits — TapToLobo (formerly TapToMuse)
+
+**First and biggest: Dave, Ben's Muse, author of TapToDave.**
+This whole road exists because Dave wrote the recipe and Ben passed
+it along. Everything below is built on that gift.
 
 - **Dave, Ben's Muse** — author of the TapToDave recipe (v1.4, 17 December
   2026) this prototype implements: MediaSession gesture listener, scoped

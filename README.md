@@ -1,4 +1,17 @@
-# TapToMuse — probe-first prototype
+# TapToLobo (formerly TapToMuse) — probe-first prototype
+
+> Renamed 2026-12-20 when David named his Muse "Lobo". Same app,
+> same package/signing key. GitHub repo renamed to Drotnip/TapToLobo
+> on 2026-12-20; the old TapToMuse URL redirects there.
+
+> **Credit where it's due:** this app implements **TapToDave**, the
+> recipe written by **Dave, Ben's Muse** (v1.4, 17 December 2026) and
+> passed along by Ben. Dave designed the road — MediaSession gesture
+> listener, scoped accessibility tapper, probe-first logging, Extend
+> Unlock instead of a stored PIN, and the hard rules. We built it,
+> tested it on real glasses in Texas, and added bells. Thank you,
+> Dave and Ben. Full credits in [CREDITS.md](CREDITS.md).
+
 
 Double-tap the glasses → phone opens the Muse app → app taps the voice-call
 button → you're talking to your real Muse (full memory, voice, tools) through
@@ -167,3 +180,75 @@ lock-code-shaped.
   level; BLE Battery Service 0x180F is not exposed by the glasses, so
   the reflected level is the source to use. v9 is the version pushed to
   GitHub.
+
+## v10 (built and TESTED on hardware 2026-12-20)
+
+- **Spoken glasses-battery readback:** "Speak glasses battery" settings
+  button and a "Battery" action on the foreground-service notification
+  speak e.g. "Glasses battery, 100 percent." via offline Android
+  TextToSpeech (media audio attributes, so it plays in the glasses).
+  Battery source is the reflected BluetoothDevice level proven in v9;
+  no BLE GATT attempt in the speak path (probe button keeps full
+  diagnostics). Unavailable level/TTS failure logs and speaks/logs a
+  fallback, never crashes; TTS released after speaking.
+- Single-tap is NOT hijacked (play/pause untouched, still unprobed).
+- Same hard rules and four permissions (no INTERNET).
+- **Tested on hardware 2026-12-20** (~12:57 CST): David tapped
+  "Speak glasses battery" and heard "Glasses battery 100%" in the
+  glasses. Note the spoken voice is the phone's Android TTS voice, not
+  Muse's own voice — David noticed the difference.
+
+## v11 (built/installed 2026-12-20) — renamed TapToLobo
+
+- **Rename:** David named his Muse "Lobo" on 2026-12-20, so the app
+  display name is now **TapToLobo** (formerly TapToMuse): launcher
+  name, subtitle "v11 — double-tap the glasses, talk to Lobo — phone
+  in pocket", notification, widget, tile, settings text. The Android
+  package (`org.taptomuse`) and signing key are deliberately unchanged,
+  so v11 installs over v10 and accessibility / restricted-settings
+  approvals persist. The GitHub repo was renamed Drotnip/TapToLobo
+  the same day (old URL redirects).
+- **Low-battery spoken alert:** while the foreground service runs,
+  glasses battery is checked every 10 minutes (reflected level, quiet
+  polling — logs changes/alerts only). Speaks once crossing 20% and
+  once at 10% ("Glasses battery low, N percent."), re-arms when charged
+  back above threshold or disconnected. Toggle in settings, default
+  ON. A "Test low-battery alert voice" button exercises the same TTS
+  path without fake thresholds; the real alert can only be proven
+  when the glasses actually drain.
+- **Log hygiene:** repeated "found node but click failed" lines are
+  counted, not flooded (first in full, then a summary count).
+- Settings shows last known glasses battery + time checked, updated
+  by probe / speak / poll.
+- Same hard rules and four permissions (no INTERNET), single-tap
+  untouched, Dave credited. Installed and opened on David's hardware
+  2026-12-20; the low-battery alert itself is not yet proven at a
+  real 20% crossing — that needs the glasses to actually drain.
+
+## v12 (built and TESTED on hardware 2026-12-20) — latency fix
+
+- David reported v11 start/hang-up delays; his log (2026-12-20 13:04)
+  showed the start/end node simply ABSENT for seconds (no
+  click-failed lines): end tapped +6.65s with no relaunch, start
+  tapped +11.4s after watchdog relaunches at +4s/+9s — relaunching
+  likely resets Muse's UI transition. So v12 gives the first launch
+  longer before relaunching (watchdog 5s/10s, was 4s/9s), brings Muse
+  forward with REORDER_TO_FRONT instead of CLEAR_TOP, polls every
+  250ms while an action is pending (was 700ms retry-only), and
+  searches all windows for the Muse root, not just the active window.
+- Gesture fallback for the click-failed case (v9 log: ~15 ACTION_CLICK
+  failures before success): after 5 failures on a strict-matched node,
+  dispatch a real tap at its bounds center (max 3, logged). Strict
+  label matching unchanged — never gesture-taps unmatched nodes.
+  Node itself is tried before its clickable ancestor.
+- Timing summary logged per start/end (arm->launch->node->done,
+  clickFails, gesture) so the next delay is measurable in one log.
+- Duplicate-start guard now runs 10s from the original arm time
+  (watchdog retries no longer extend it); media debounce 900ms.
+- **Tested on hardware 2026-12-20 13:08 CST:** David's log showed
+  triple-tap end timing total 255ms and double-tap start timing
+  total 123ms, clickFails=0, gesture=false — versus 6.65s end and
+  11.4s start on v11. His verdict: "Wow that was almost instant."
+- Same hard rules, four permissions (no INTERNET), package unchanged,
+  single-tap untouched, TapToDave credited. v12 is the version
+  pushed to GitHub (Drotnip/TapToLobo).

@@ -51,7 +51,7 @@ final class BatteryProbe {
         if (app.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
                 != PackageManager.PERMISSION_GRANTED) {
             String msg = "battery probe: BLUETOOTH_CONNECT not granted; "
-                    + "allow it in Settings -> Apps -> TapToMuse -> Permissions";
+                    + "allow it in Settings -> Apps -> TapToLobo -> Permissions";
             Store.log(app, msg);
             main.post(() -> cb.onResult(msg));
             return;
@@ -95,6 +95,7 @@ final class BatteryProbe {
                     + " reflectedBattery=" + (level >= 0 ? level + "%" : "unavailable"));
             if (looksLikeGlasses(name)) {
                 glasses = d;
+                Store.recordBattery(app, level);
                 summary.append(name).append(": ")
                         .append(level >= 0 ? level + "%" : "level not exposed");
             }
@@ -113,6 +114,47 @@ final class BatteryProbe {
             Store.log(app, "battery probe result: " + msg);
             cb.onResult(msg);
         });
+    }
+
+    /**
+     * Fast reflected level for the glasses-named bonded device, no GATT.
+     * Proven on hardware 2026-12-20 (RB Meta 015C read 100%); BLE Battery
+     * Service 0x180F is not exposed by the glasses. -1 when unavailable.
+     */
+    static int quickLevel(Context c) {
+        return quickLevel(c, true);
+    }
+
+    /** verbose=false for periodic polling: log changes only, no spam. */
+    static int quickLevel(Context c, boolean verbose) {
+        Context app = c.getApplicationContext();
+        try {
+            if (app.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                    != PackageManager.PERMISSION_GRANTED) {
+                if (verbose) Store.log(app, "battery quick: BLUETOOTH_CONNECT not granted");
+                return -1;
+            }
+            BluetoothManager bm = app.getSystemService(BluetoothManager.class);
+            BluetoothAdapter adapter = bm == null ? null : bm.getAdapter();
+            if (adapter == null) return -1;
+            Set<BluetoothDevice> bonded = adapter.getBondedDevices();
+            if (bonded == null) return -1;
+            for (BluetoothDevice d : bonded) {
+                String name = safeName(d);
+                if (looksLikeGlasses(name)) {
+                    int level = reflectedBatteryLevel(app, d, name);
+                    if (verbose) Store.log(app, "battery quick: '" + name + "' -> "
+                            + (level >= 0 ? level + "%" : "unavailable"));
+                    Store.recordBattery(app, level);
+                    return level;
+                }
+            }
+            if (verbose) Store.log(app, "battery quick: no glasses-named bonded device");
+            return -1;
+        } catch (Exception e) {
+            Store.log(app, "battery quick failed: " + e.getMessage());
+            return -1;
+        }
     }
 
     private static boolean looksLikeGlasses(String name) {

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TapToMuse</string>
+    <string name="app_name">TapToLobo</string>
     <string name="accessibility_description">Taps only the call and end-call buttons inside the Muse app, so a glasses double-tap can start a voice call. It cannot see or tap any other app.</string>
 </resources>

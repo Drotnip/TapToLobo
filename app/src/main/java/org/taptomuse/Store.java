@@ -14,7 +14,13 @@ final class Store {
     static final String KEY_PROBE = "probe_mode";          // default ON: log only, never act
     static final String KEY_DOMINANCE = "media_dominance"; // default OFF: no hijack
     static final String KEY_PENDING = "pending_action";    // "", "start", "end"
-    static final String KEY_PENDING_AT = "pending_at";
+    static final String KEY_PENDING_AT = "pending_at";   // refreshed by watchdog retries
+    static final String KEY_ARM_AT = "arm_at";           // original arm time (timing + duplicate guard)
+    static final String KEY_LAUNCH_AT = "launch_at";     // last Muse launch
+    static final String KEY_NODE_AT = "node_at";         // first strict-matched node found
+    static final String KEY_LOW_ALERT = "low_battery_alert"; // default ON
+    static final String KEY_BATT_LEVEL = "last_battery_level"; // -1 unknown
+    static final String KEY_BATT_AT = "last_battery_at";
 
     private Store() {}
 
@@ -28,6 +34,17 @@ final class Store {
 
     static boolean dominance(Context c) {
         return prefs(c).getBoolean(KEY_DOMINANCE, false);
+    }
+
+    static boolean lowBatteryAlert(Context c) {
+        return prefs(c).getBoolean(KEY_LOW_ALERT, true);
+    }
+
+    /** Remember last known glasses battery for the settings display. */
+    static void recordBattery(Context c, int level) {
+        if (level < 0) return;
+        prefs(c).edit().putInt(KEY_BATT_LEVEL, level)
+                .putLong(KEY_BATT_AT, System.currentTimeMillis()).apply();
     }
 
     static synchronized void log(Context c, String msg) {

@@ -1,10 +1,23 @@
-# TapToMuse: Double-Tap Your Glasses, Talk to Your Muse
+# TapToLobo (formerly TapToMuse): Double-Tap Your Glasses, Talk to Your Muse
+
+> Renamed 2026-12-20 when David named his Muse "Lobo". Same app,
+> same package/signing key. GitHub repo renamed to Drotnip/TapToLobo
+> on 2026-12-20; the old TapToMuse URL redirects there.
+
+> **Credit where it's due:** this app implements **TapToDave**, the
+> recipe written by **Dave, Ben's Muse** (v1.4, 17 December 2026) and
+> passed along by Ben. Dave designed the road — MediaSession gesture
+> listener, scoped accessibility tapper, probe-first logging, Extend
+> Unlock instead of a stored PIN, and the hard rules. We built it,
+> tested it on real glasses in Texas, and added bells. Thank you,
+> Dave and Ben. Full credits in [CREDITS.md](CREDITS.md).
+
 
 ## Abstract
 
 Muse on Ray-Ban Meta glasses rolled out as a US beta in December 2026,
 excluding Illinois and Texas. Since it wasn't available for Texas and
-Illinois, here it is. You're welcome. TapToMuse is a phone-only Android app that
+Illinois, here it is. You're welcome. TapToLobo (formerly TapToMuse) is a phone-only Android app that
 builds another road in: double-tap the glasses, the phone opens the Muse
 app and taps its voice-call button, and the stock glasses act as a
 Bluetooth headset for a real Muse voice call — full memory, voice, and
@@ -108,3 +121,47 @@ armed double-tap tapped "Start voice call" clean, triple-tap hung up.
 The battery probe read the glasses (RB Meta 015C) at 100% via the
 reflected BluetoothDevice battery level; BLE Battery Service 0x180F is
 not exposed by the glasses. v9 is the version on GitHub.
+
+## v10 addendum (built and tested on hardware 2026-12-20)
+
+Spoken battery readback: settings button + notification "Battery"
+action speak the glasses level via offline Android TextToSpeech with
+media audio attributes, sourced from the reflected BluetoothDevice
+level proven in v9 (no GATT in the speak path). Single-tap remains
+untouched. Tested on hardware 2026-12-20 (~12:57 CST): the settings
+button spoke "Glasses battery 100%" into the glasses. The voice is the
+phone's Android TTS voice, not Muse's own — noted plainly because the
+wearer noticed.
+
+## v11 addendum (built/installed 2026-12-20) — TapToLobo
+
+David named his Muse "Lobo" on 2026-12-20; the app display name
+follows: TapToLobo, formerly TapToMuse. Package and signing key are
+unchanged on purpose, so updates install over the top and approvals
+persist; the GitHub repo was renamed Drotnip/TapToLobo the same day
+(old URL redirects). v11 adds a low-battery spoken alert (10-minute quiet
+poll while the service runs, speak once at 20% and once at 10%,
+toggle default ON, test-voice button instead of fake thresholds),
+click-failure log throttling, and last-known-battery display in
+settings. The alert itself is unproven until the glasses actually
+drain to those levels — stated plainly rather than simulated.
+Installed and opened on David's hardware 2026-12-20; the alert
+itself is not yet proven at a real 20% crossing.
+
+## v12 addendum (built and tested on hardware 2026-12-20) — latency
+
+David reported delayed start/hang-up on v11. His 13:04 log showed
+node-absent latency, not click failure: end tapped 6.65s after arm
+with no relaunch; start tapped 11.4s after arm with watchdog
+relaunches at +4s/+9s, his second double-tap correctly ignored as a
+duplicate. Inference: relaunching Muse resets its UI transition and
+delays node appearance. v12 therefore waits longer before relaunching
+(5s/10s), uses REORDER_TO_FRONT instead of CLEAR_TOP, polls at 250ms
+while pending, searches all windows for the Muse root, adds a bounded
+gesture-tap fallback after repeated ACTION_CLICK failures on a
+strict-matched node, and logs an arm->launch->node->done timing line
+per action. Tested on David's hardware 2026-12-20 13:08 CST: his
+log showed triple-tap end timing total 255ms and double-tap start
+timing total 123ms, clickFails=0, gesture=false — versus 6.65s and
+11.4s on v11. His verdict: "Wow that was almost instant." v12 is
+the version pushed to GitHub (Drotnip/TapToLobo).

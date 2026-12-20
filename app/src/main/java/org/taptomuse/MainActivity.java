@@ -65,8 +65,10 @@ public class MainActivity extends Activity {
         root.setPadding(48, 64, 48, 64);
         scroll.addView(root);
 
-        root.addView(title("TAP TO MUSE"));
-        root.addView(subtitle("v9 — double-tap the glasses, talk to Muse — phone in pocket"));
+        root.addView(title("TAP TO LOBO"));
+        root.addView(subtitle("v12 — double-tap the glasses, talk to Lobo — phone in pocket"));
+        root.addView(note("Recipe: TapToDave by Dave, Ben's Muse — "
+                + "he designed the road, we built and tested it. Thank you, Dave and Ben."));
         statusView = note("");
         root.addView(statusView);
         root.addView(rule());
@@ -99,13 +101,13 @@ public class MainActivity extends Activity {
         root.addView(button("Accessibility settings (enable the tapper)", PANEL,
                 v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
         root.addView(note("Sideload friction, once: if Accessibility is blocked, go to "
-                + "Settings → Apps → TapToMuse → ⋮ → Allow restricted settings, then enable "
-                + "\"TapToMuse call tapper\". It can only see and tap inside the Muse app."));
+                + "Settings → Apps → TapToLobo → ⋮ → Allow restricted settings, then enable "
+                + "\"TapToLobo call tapper\". It can only see and tap inside the Muse app."));
 
         root.addView(rule());
-        root.addView(section("GLASSES BATTERY (probe, log only)"));
-        batteryView = note("Not probed yet. probe only logs/displays what Android "
-                + "exposes — nothing is spoken aloud yet.");
+        root.addView(section("GLASSES BATTERY"));
+        batteryView = note("Speak reads the level aloud in the glasses. Probe "
+                + "logs full diagnostics.");
         root.addView(batteryView);
         root.addView(button("Probe glasses battery", PANEL, v -> {
             batteryView.setText("Probing… (up to ~12s if BLE is tried)");
@@ -114,6 +116,18 @@ public class MainActivity extends Activity {
                 refreshLog();
             });
         }));
+        root.addView(button("Speak glasses battery", PANEL,
+                v -> BatterySpeaker.speak(this)));
+        Switch lowAlert = toggle(root, "Low-battery spoken alert",
+                "ON by default. While the service runs, glasses battery is "
+                        + "checked every 10 minutes; speaks once at 20% and once at 10%.");
+        lowAlert.setChecked(Store.lowBatteryAlert(this));
+        lowAlert.setOnCheckedChangeListener((v, on) -> {
+            Store.prefs(this).edit().putBoolean(Store.KEY_LOW_ALERT, on).apply();
+            Store.log(this, "low-battery alert -> " + on);
+        });
+        root.addView(button("Test low-battery alert voice", PANEL,
+                v -> BatterySpeaker.speakTestAlert(this)));
 
         root.addView(rule());
         root.addView(section("LOCAL LOG (updates itself)"));
@@ -162,9 +176,9 @@ public class MainActivity extends Activity {
         if (log.length() > 60_000) log = log.substring(log.length() - 60_000);
         Intent send = new Intent(Intent.ACTION_SEND)
                 .setType("text/plain")
-                .putExtra(Intent.EXTRA_SUBJECT, "TapToMuse v9 log")
+                .putExtra(Intent.EXTRA_SUBJECT, "TapToLobo v12 log")
                 .putExtra(Intent.EXTRA_TEXT, log);
-        startActivity(Intent.createChooser(send, "Share TapToMuse log"));
+        startActivity(Intent.createChooser(send, "Share TapToLobo log"));
     }
 
     private void refreshLog() {
@@ -174,6 +188,21 @@ public class MainActivity extends Activity {
                     + " · dominance=" + (Store.dominance(this) ? "ON" : "OFF")
                     + (pending == null || pending.isEmpty()
                             ? " · idle" : " · pending: " + pending));
+            int batt = Store.prefs(this).getInt(Store.KEY_BATT_LEVEL, -1);
+            long battAt = Store.prefs(this).getLong(Store.KEY_BATT_AT, 0);
+            if (batt >= 0 && battAt > 0 && batteryView != null) {
+                String when = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.US)
+                        .format(new java.util.Date(battAt));
+                String shown = "Last known glasses battery: " + batt
+                        + "% (checked " + when + "). Speak reads it aloud; "
+                        + "probe logs full diagnostics.";
+                // Don't clobber probe-in-progress / probe summary text.
+                String cur = batteryView.getText().toString();
+                if (!shown.equals(cur) && (cur.startsWith("Last known")
+                        || cur.startsWith("Speak reads"))) {
+                    batteryView.setText(shown);
+                }
+            }
         }
         if (logView == null) return;
         String now = Store.readLog(this);

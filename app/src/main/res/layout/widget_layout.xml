@@ -10,7 +10,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="TAP TO MUSE"
+        android:text="TAP TO LOBO"
         android:textColor="#E8E8EC"
         android:textSize="15sp"
         android:textStyle="bold" />
