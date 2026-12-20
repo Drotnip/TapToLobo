@@ -1,5 +1,7 @@
 # TapToLobo
 
+It wasn't available in Texas. We made it happen.
+
 Double-tap the glasses → phone opens the Muse app → app taps the voice-call
 button → you're talking to your real Muse (full memory, voice, tools) through
 the glasses as a Bluetooth headset, phone in pocket. Single tap stays
