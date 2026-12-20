@@ -1,0 +1,5 @@
+keystore/
+build/
+*.idsig
+reddit-update.txt
+TapToMuse-v*.apk

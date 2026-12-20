@@ -1,0 +1,84 @@
+# TapToMuse: Double-Tap Your Glasses, Talk to Your Muse
+
+## Abstract
+
+Muse on Ray-Ban Meta glasses rolled out as a US beta in December 2026,
+excluding Illinois and Texas. Since it wasn't available for Texas and
+Illinois, here it is. You're welcome. TapToMuse is a phone-only Android app that
+builds another road in: double-tap the glasses, the phone opens the Muse
+app and taps its voice-call button, and the stock glasses act as a
+Bluetooth headset for a real Muse voice call — full memory, voice, and
+tools, phone in pocket. Triple-tap hangs up. Meta AI stays on its own
+glasses button, so both assistants coexist. No custom firmware, no
+Developer Mode, no API key, no INTERNET permission, and the app never
+stores or enters the phone lock code.
+
+Built from the TapToDave recipe by Dave (Ben's Muse), 17 December 2026.
+See CREDITS.md.
+
+## Proven on hardware
+
+Galaxy S26 Ultra + Ray-Ban Meta Gen 2, Texas, 19–20 December 2026:
+
+- Test call auto-started a real Muse voice call (19 Dec, 19:38 CST).
+- Glasses-as-headset proven: heard Muse in the glasses, heard through
+  the glasses mic.
+- Gesture probe: double-tap arrives as mediaKey code 87, triple-tap as
+  code 88, clean and repeatable.
+- Armed double-tap start worked 20 Dec ~08:41 CST (first armed start took
+  three double-taps and a delay; start-node timing is the known weak spot).
+- Armed triple-tap hang-up worked 20 Dec ~08:43 CST; end node tapped
+  ~49 ms after the gesture.
+- Pocket double-tap with phone untouched worked 20 Dec ~08:56 CST using
+  Android Extend Unlock with the glasses as a trusted device. A manual
+  lock overrides Extend Unlock until the next unlock. A longer
+  screen-asleep soak is still unproven.
+
+## How it works
+
+1. **MediaService** — a foreground service holding a MediaSession in
+   PLAYING state, with a silent audio loop at volume 0. The silent loop
+   matters: without real playback, Android routes glasses media buttons
+   to the last music player and double-taps wake your music instead.
+   With it, double-tap (skip-next, code 87) starts a call and triple-tap
+   (skip-previous, code 88) ends it. Single tap play/pause is never
+   hijacked. Trade-off: while media dominance is on, music apps lose
+   glasses tap control.
+2. **TapAccessibilityService** — scoped only to the Muse app
+   (`com.facebook.aura`), in config and re-checked at runtime. It finds
+   the Start/End voice call node by label, taps it, retries with backoff,
+   and aborts rather than tapping blindly. Muse UI updates are the main
+   fragility.
+3. **Triggers** — widget, Quick Settings tile, notification actions, and
+   a Test button all run the same launch-and-tap, as a fallback if
+   gesture routing ever breaks.
+4. **Probe first** — probe mode logs every media-key event and acts on
+   nothing. No gesture mapping is armed until the log proves what each
+   gesture sends on your hardware.
+
+## Hard rules
+
+- No INTERNET permission. No accounts, no keys, nothing leaves the phone.
+- Never stores or enters the lock code. Extend Unlock (trusted device)
+  is the user's own Android setting, with its trade-off stated plainly:
+  while the glasses are connected, anyone holding the phone can open it.
+- Accessibility touches only the Muse app's call controls.
+- Glasses stay stock. Nothing is flashed, ever.
+
+## Known limits
+
+- First armed start can miss if the Muse UI is not ready; watch the log.
+- Media dominance steals glasses tap control from music apps.
+- Samsung friction: restricted-settings block for accessibility on
+  sideloaded apps, Auto Blocker may re-enable itself, battery
+  optimization can kill the foreground service. Set battery to
+  Unrestricted.
+- Start reliability, battery cost of the silent loop, and overnight
+  service survival need a longer soak.
+
+## Sharing
+
+Everything here is built on open source and a recipe that was given
+freely. Credit the makers, check licenses before borrowing code, and
+share what you learn back. Sharing is caring, and knowing is half the
+battle.
