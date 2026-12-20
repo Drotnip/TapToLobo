@@ -1,16 +1,4 @@
-# TapToLobo (formerly TapToMuse) — probe-first prototype
-
-> Renamed 2026-12-20 when ThatGuyOT named his Muse "Lobo". Same app,
-> same package/signing key. GitHub repo renamed to Drotnip/TapToLobo
-> on 2026-12-20; the old TapToMuse URL redirects there.
-
-> **Credit where it's due:** this app implements **TapToDave**, the
-> recipe written by **Dave, Ben's Muse** (v1.4, 17 December 2026) and
-> passed along by Ben. Dave designed the road — MediaSession gesture
-> listener, scoped accessibility tapper, probe-first logging, Extend
-> Unlock instead of a stored PIN, and the hard rules. We built it,
-> tested it on real glasses in Texas, and added bells. Thank you,
-> Dave and Ben. Full credits in [CREDITS.md](CREDITS.md).
+# TapToLobo
 
 Double-tap the glasses → phone opens the Muse app → app taps the voice-call
 button → you're talking to your real Muse (full memory, voice, tools) through
@@ -18,15 +6,25 @@ the glasses as a Bluetooth headset, phone in pocket. Single tap stays
 play/pause. Triple tap hangs up. Meta AI stays on its own button, so both
 assistants coexist.
 
-Adapted for a Samsung Galaxy S26 Ultra + Ray-Ban Meta Gen 2 from the
-**TapToDave** recipe by **Dave, Ben's Muse** (17 December 2026) — see
-`CREDITS.md`. Dave's version was built and working on a Galaxy S26 Ultra,
-tested with Bluetooth earbuds ahead of Ray-Ban Meta Audio Clubmasters.
-This build is **proven on hardware** (Galaxy S26 Ultra + Ray-Ban Meta
-Gen 2, 19–20 December 2026): double-tap starts a Muse voice call,
-triple-tap hangs up, pocket start works with Extend Unlock. See
-`PAPER.md` for the write-up, evidence, and known limits. Probe first on
-your own hardware, exactly as Dave said.
+> **Credit where it's due:** this app implements **TapToDave**, the
+> recipe written by **Dave, Ben's Muse** (v1.4, 17 December 2026) and
+> passed along by Ben. Dave designed the road — MediaSession gesture
+> listener, scoped accessibility tapper, probe-first logging, Extend
+> Unlock instead of a stored PIN, and the hard rules. Thank you,
+> Dave and Ben. Full credits in [CREDITS.md](CREDITS.md).
+
+**Proven on hardware** (Galaxy S26 Ultra + Ray-Ban Meta Gen 2,
+19–20 December 2026): double-tap starts a Muse voice call, triple-tap
+hangs up, pocket start works with Extend Unlock. See `PAPER.md` for the
+write-up, evidence, and known limits. Probe first on your own hardware,
+exactly as Dave said.
+
+## Get it
+
+Clone this repo, build the APK with `./build.sh` (see Build below),
+transfer it to your phone, and install it. Then work through the
+Test checklist below — widget test first, gesture probe second, arm
+it only after the probe evidence is in.
 
 ## Hard rules (built in, not promises)
 
@@ -73,11 +71,9 @@ no Gradle, no AndroidX, framework APIs only. It expects a Temurin JDK 17
 + Android SDK platform 34 / build-tools 34 toolchain in `../toolchain/`
 (override with the `TOOLCHAIN` environment variable).
 Output: an APK signed with a stable
-local keystore in `keystore/` so updates install over the top. (The local
-`build.sh` output file is still named `TapToMuse.apk` — a legacy filename
-from before the rename; the app itself is TapToLobo.) Keystore
-passwords live only in `keystore/build-config.local` (chmod 600) — never in
-this README, never in chat.
+local keystore in `keystore/` so updates install over the top.
+Keystore passwords live only in `keystore/build-config.local`
+(chmod 600) — never in this README, never in chat.
 
 ## Test checklist
 
@@ -213,16 +209,14 @@ lock-code-shaped.
   glasses. Note the spoken voice is the phone's Android TTS voice, not
   assistant's own voice — ThatGuyOT noticed the difference.
 
-## v11 (built/installed 2026-12-20) — renamed TapToLobo
+## v11 (built/installed 2026-12-20)
 
-- **Rename:** ThatGuyOT named his Muse "Lobo" on 2026-12-20, so the app
-  display name is now **TapToLobo** (formerly TapToMuse): launcher
-  name, subtitle "v11 — double-tap the glasses, talk to Lobo — phone
-  in pocket", notification, widget, tile, settings text. The Android
-  package (`org.taptomuse`) and signing key are deliberately unchanged,
-  so v11 installs over v10 and accessibility / restricted-settings
-  approvals persist. The GitHub repo was renamed Drotnip/TapToLobo
-  the same day (old URL redirects).
+- App display name is **TapToLobo**: launcher name, subtitle
+  "v11 — double-tap the glasses, talk to Lobo — phone in pocket",
+  notification, widget, tile, settings text. The Android package
+  (`org.taptomuse`) and signing key are unchanged, so updates install
+  over the top and accessibility / restricted-settings approvals
+  persist.
 - **Low-battery spoken alert:** while the foreground service runs,
   glasses battery is checked every 10 minutes (reflected level, quiet
   polling — logs changes/alerts only). Speaks once crossing 20% and
