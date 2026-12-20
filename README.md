@@ -67,30 +67,36 @@ shortcut, local log viewer. Black/silver/red fashionable-finish styling.
 `./build.sh` — manual pipeline (aapt2 + javac + d8 + zipalign + apksigner),
 no Gradle, no AndroidX, framework APIs only. Toolchain (Temurin JDK 17 +
 Android SDK platform 34 / build-tools 34) lives in `../toolchain/`.
-Output: **`TapToMuse.apk`** (simple name on purpose), signed with a stable
-local keystore in `keystore/` so updates install over the top. Keystore
+Output: an APK signed with a stable
+local keystore in `keystore/` so updates install over the top. (The local
+`build.sh` output file is still named `TapToMuse.apk` — a legacy filename
+from before the rename; the app itself is TapToLobo.) Keystore
 passwords live only in `keystore/build-config.local` (chmod 600) — never in
 this README, never in chat.
 
-## Test checklist for David
+## Test checklist
+
+For whoever is installing TapToLobo on their own phone and glasses.
+(Proven on a Galaxy S26 Ultra + Ray-Ban Meta Gen 2; other hardware is
+yours to probe.)
 
 ### 0. Install (once)
-- Transfer `TapToMuse.apk` to the S26 Ultra and install. Samsung friction:
-  Auto Blocker may block sideloading (Settings → Security and privacy →
-  Auto Blocker → off to install, back on after). Play Protect may warn:
-  "More details → Install anyway".
-- Open TapToMuse, allow notifications. Set battery to **Unrestricted** and
+- Transfer the TapToLobo APK (e.g. `TapToLobo-v12.apk`) to your phone
+  and install it. Samsung friction: Auto Blocker may block sideloading
+  (Settings → Security and privacy → Auto Blocker → off to install,
+  back on after). Play Protect may warn: "More details → Install anyway".
+- Open TapToLobo, allow notifications. Set battery to **Unrestricted** and
   exclude from sleeping apps, or Samsung will kill the foreground service.
   Test it survives overnight (persistent notification still there).
 
 ### 1. Widget test (no glasses needed)
 - Enable the tapper: Settings → Accessibility → Installed apps →
-  **TapToMuse call tapper** → on. If blocked as a restricted setting:
-  Settings → Apps → TapToMuse → ⋮ → **Allow restricted settings** → confirm,
+  **TapToLobo call tapper** → on. If blocked as a restricted setting:
+  Settings → Apps → TapToLobo → ⋮ → **Allow restricted settings** → confirm,
   then enable.
-- Add the TapToMuse widget to the home screen (and/or the Quick Settings
+- Add the TapToLobo widget to the home screen (and/or the Quick Settings
   tile). Tap it: Muse should open and the voice call should start.
-  Also try the in-app **Test call** button and the notification **Call Muse**
+  Also try the in-app **Test call** button and the notification **Call Lobo**
   action. Try **End call** during a call.
 - If the tap misses, open the local log in the app — it says whether the
   node was found and what it was labeled. That log is how we fix matching.
